@@ -3,6 +3,18 @@
 一个单文件都不联网的英语单词「快过」小工具。Swing 手绘界面，纯 JDK，没有任何第三方依赖。
 配色和字体沿用「汐匀记账」那一套：奶油底、赭红、暖棕。
 
+## 仓库与下载
+
+- GitHub：<https://github.com/xiyunxiyun-coder/WordFlash>
+- Gitee：<https://gitee.com/xiyun-coder/WordFlash>
+
+**不想装 Java 就直接下这里**（两边都有，内容一样）：
+
+| 文件 | 大小 | 说明 |
+| --- | --- | --- |
+| `WordFlash-windows-x64.zip` | 54 MB | 免安装 exe 版，解压后双击 `汐匀背单词.exe`，内置 JRE 和五份词库 |
+| `WordFlash-source.zip` | 1.3 MB | 源码包，IDEA 直接打开 |
+
 ## 怎么跑
 
 ### IDEA（推荐）
