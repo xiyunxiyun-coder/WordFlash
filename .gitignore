@@ -1,0 +1,7 @@
+out/
+dist/
+data/
+screenshots/
+*.jar
+*.tmp
+.idea/workspace.xml

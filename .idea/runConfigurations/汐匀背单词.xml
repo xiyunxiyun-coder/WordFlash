@@ -1,0 +1,10 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="汐匀背单词" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="wordflash.Main" />
+    <module name="WordFlash" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
