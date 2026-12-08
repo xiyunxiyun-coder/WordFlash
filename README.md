@@ -31,11 +31,12 @@ http://<电脑的IP>:8899/mobile/
 - GitHub：<https://github.com/xiyunxiyun-coder/WordFlash>
 - Gitee：<https://gitee.com/xiyun-coder/WordFlash>
 
-**不想装 Java 就直接下这里**（两边都有，内容一样）：
+**不想装 Java 就直接下这里**（两边都有，内容一样，最新是 `v1.5.0`）：
 
 | 文件 | 大小 | 说明 |
 | --- | --- | --- |
 | `WordFlash-windows-x64.zip` | 54 MB | 免安装 exe 版，解压后双击 `汐匀背单词.exe`，内置 JRE 和五份词库 |
+| `WordFlash-android.apk` | 0.9 MB | 安卓包，直接装，词库都打包在里，离线能用 |
 | `WordFlash-source.zip` | 1.3 MB | 源码包，IDEA 直接打开 |
 
 ## 怎么跑
