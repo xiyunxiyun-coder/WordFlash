@@ -165,15 +165,45 @@ public final class App extends JFrame {
 
     public void startAll() {
         if (vocab.isEmpty()) return;
-        start(new Session(Session.Mode.ALL, Session.shuffled(vocab.values())));
+        start(Session.Mode.ALL, vocab, () -> Session.shuffled(vocab.values()));
     }
 
     public void startBook() {
         if (book.isEmpty()) return;
-        start(new Session(Session.Mode.BOOK, Session.shuffled(book.values())));
+        start(Session.Mode.BOOK, book, () -> Session.shuffled(book.values()));
     }
 
-    private void start(Session s) {
+    /** 把这一遍的进度清掉，从第一遍重新洗牌开始（主页按 R）。 */
+    public void restartAll() {
+        if (vocab.isEmpty()) return;
+        Progress.clear(Session.Mode.ALL);
+        begin(new Session(Session.Mode.ALL, Session.shuffled(vocab.values())), true);
+        home.refresh();
+    }
+
+    /**
+     * 开始一遍，能接上就接上：
+     * 上次存过顺序、并且里面的词现在还在，就从那个位置往下走；
+     * 否则重新洗一遍，顺手把这次的顺序存下来。
+     */
+    private void start(Session.Mode mode, Map<String, Word> pool, java.util.function.Supplier<List<Word>> fresh) {
+        Progress saved = Progress.load(mode);
+        List<Word> queue = null;
+        int at = 0;
+        if (saved != null) {
+            List<Word> same = saved.resolve(pool);
+            if (!same.isEmpty()) {
+                queue = same;
+                at = saved.resolveIndex(same.size());
+            }
+        }
+        if (queue == null) queue = fresh.get();
+        if (queue.isEmpty()) return;
+        begin(new Session(mode, queue, at), at == 0);
+    }
+
+    /** atTop=true 表示这是新洗的一遍，把顺序存下来，下次好接着走。 */
+    private void begin(Session s, boolean saveNow) {
         if (study != null) {
             study.stop();
             root.remove(study);
@@ -183,6 +213,21 @@ public final class App extends JFrame {
         root.add(study, STUDY);
         cards.show(root, STUDY);
         study.focusWord();
+        if (saveNow) Progress.save(s.mode(), s.queue(), s.index(), source);
+    }
+
+    /** 每往前走一个词就存一次，下次打开从这儿接着来。 */
+    public void onAdvance(Session s) {
+        Progress.save(s.mode(), s.queue(), s.index(), source);
+    }
+
+    /** 这一遍过完了，进度就没用了。 */
+    public void onFinish(Session s) {
+        Progress.clear(s.mode());
+    }
+
+    public Progress savedProgress(Session.Mode mode) {
+        return Progress.load(mode);
     }
 
     public void goHome() {
@@ -207,8 +252,16 @@ public final class App extends JFrame {
         saveBookQuietly();
     }
 
-    private void saveBookQuietly() {
-        try {
+    /**
+     * 看完答案发现记错了：这个词其实不认识，重新收进生词本。
+     * 生词本那一遍里已经把它划掉了，这里再放回去。
+     */
+    public void onCorrect(Word w) {
+        book.put(w.key(), w);
+        saveBookQuietly();
+    }
+
+    private void saveBookQuietly() {        try {
             Store.saveBook(book.values());
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "生词本写不进去：" + e.getMessage());

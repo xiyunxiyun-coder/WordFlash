@@ -5,3 +5,13 @@ screenshots/
 *.jar
 *.tmp
 .idea/workspace.xml
+
+# 本地工具链，太大不进仓库
+tools/
+apk/build/
+apk/build.log
+apk/j11.log
+apk/d8b.log
+apk/debug.keystore
+mobile/.chromeprofile/
+*.class

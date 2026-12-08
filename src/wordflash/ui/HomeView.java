@@ -1,6 +1,8 @@
 package wordflash.ui;
 
 import wordflash.App;
+import wordflash.Progress;
+import wordflash.Session;
 import wordflash.Theme;
 import wordflash.ui.Widgets.Btn;
 
@@ -21,6 +23,7 @@ public final class HomeView extends JComponent {
     private final Btn importBtn;
     private Image deco;
     private boolean decoTried;
+    private String hint = "小提示：过的时候按 1 认识、按 2 不认识，答完随便按一个键跳到下一个";
 
     public HomeView(App app) {
         this.app = app;
@@ -52,24 +55,51 @@ public final class HomeView extends JComponent {
                 app.importWords();
             }
         });
+        // R = 重头开始这一遍。怕手滑，先问一句；数字键和字母键的两种事件都收
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_R, 0), "restart");
+        getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke('r'), "restart");
+        getActionMap().put("restart", new AbstractAction() {
+            @Override public void actionPerformed(java.awt.event.ActionEvent e) {
+                if (app.vocab().isEmpty()) return;
+                String pick = Ask.ask(SwingUtilities.getWindowAncestor(HomeView.this),
+                        "重头开始？", "这一遍会从第一个词重新洗牌，之前走到哪儿就不记了。",
+                        "重头开始", "算了");
+                if ("重头开始".equals(pick)) app.restartAll();
+            }
+        });
     }
 
     public void refresh() {
         int vocab = app.vocab().size();
         int book = app.book().size();
+
+        Progress pAll = vocab > 0 ? app.savedProgress(Session.Mode.ALL) : null;
+        boolean resumeAll = pAll != null && pAll.index > 0;
+        Progress pBook = book > 0 ? app.savedProgress(Session.Mode.BOOK) : null;
+        boolean resumeBook = pBook != null && pBook.index > 0;
+
         allCard.ready = vocab > 0;
         allCard.right = vocab > 0 ? vocab + "" : "—";
         allCard.rightLabel = vocab > 0 ? "个单词" : "待导入";
-        allCard.sub = vocab > 0
-                ? "从头到尾扫一遍，认识的划掉，不认识的进生词本"
-                : "先点右下角「导入词库」，导进来就亮了";
+        allCard.progress = resumeAll ? pAll.index / (double) Math.max(1, pAll.order.size()) : 0;
+        allCard.sub = vocab == 0
+                ? "先点右下角「导入词库」，导进来就亮了"
+                : resumeAll
+                ? "上次停在第 " + (pAll.index + 1) + " 个，点进来接着往下过"
+                : "从头到尾扫一遍，认识的划掉，不认识的进生词本";
 
         bookCard.ready = book > 0;
         bookCard.right = book > 0 ? book + "" : "—";
         bookCard.rightLabel = book > 0 ? "个生词" : "还空着";
-        bookCard.sub = book > 0
-                ? "只过还没记住的词，会了就出本"
-                : "过一遍时把不认识的收进来";
+        bookCard.progress = resumeBook ? pBook.index / (double) Math.max(1, pBook.order.size()) : 0;
+        bookCard.sub = book == 0
+                ? "过一遍时把不认识的收进来"
+                : resumeBook
+                ? "上次停在第 " + (pBook.index + 1) + " 个生词，点进来接着过"
+                : "只过还没记住的词，会了就出本";
+
+        hint = "小提示：按 1 认识、按 2 不认识；答完看释义，按 2 还能改判成不认识"
+                + (resumeAll || resumeBook ? "；按 R 重头开始" : "");
 
         allCard.repaint();
         bookCard.repaint();
@@ -149,7 +179,7 @@ public final class HomeView extends JComponent {
         // 底部提示
         g.setFont(Theme.ui(Font.PLAIN, 12f));
         g.setColor(Theme.INK3);
-        g.drawString("小提示：过的时候按 1 认识、按 2 不认识，答完随便按一个键跳到下一个", pad, H - 84);
+        g.drawString(hint, pad, H - 84);
         g.dispose();
     }
 
@@ -177,6 +207,8 @@ public final class HomeView extends JComponent {
         private boolean ready;
         private boolean hover;
         private boolean press;
+        /** 这一遍走了多少（0~1），有进度才画那条细线 */
+        private double progress;
 
         Card(HomeView owner, String title, String sub, Runnable action) {
             this.title = title;
@@ -231,6 +263,15 @@ public final class HomeView extends JComponent {
             g.setFont(Theme.ui(Font.PLAIN, 12.5f));
             g.setColor(ready ? Theme.INK2 : Theme.INK3);
             g.drawString(sub, 50, h / 2f + 24);
+
+            // 上次走到哪儿：一条细进度线，比纯文字更直观
+            if (ready && progress > 0) {
+                int bx = 50, by = (int) (h / 2f + 36), bw = 220;
+                g.setColor(Theme.LINE2);
+                g.fill(new RoundRectangle2D.Double(bx, by, bw, 4, 4, 4));
+                g.setColor(Theme.RED);
+                g.fill(new RoundRectangle2D.Double(bx, by, Math.max(4, bw * Math.min(1, progress)), 4, 4, 4));
+            }
 
             // 右边数字
             Font nf = Theme.num(Font.BOLD, 28f);

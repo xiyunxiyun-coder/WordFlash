@@ -22,11 +22,19 @@ public final class Session {
     private int unknown = 0;
 
     public Session(Mode mode, List<Word> queue) {
+        this(mode, queue, 0);
+    }
+
+    /** start 是接着上次的位置：上次停在第 412 个，这次从那儿往下走。 */
+    public Session(Mode mode, List<Word> queue, int start) {
         this.mode = mode;
         this.queue = queue;
+        this.idx = Math.max(0, Math.min(start, Math.max(0, queue.size() - 1)));
     }
 
     public Mode mode() { return mode; }
+
+    public List<Word> queue() { return queue; }
 
     public Word current() { return queue.get(idx); }
 
@@ -36,6 +44,12 @@ public final class Session {
 
     public void answer(boolean knew) {
         if (knew) known++; else unknown++;
+    }
+
+    /** 看完释义发现记错了：把刚才那次「认识」改判成「不认识」。 */
+    public void correctToUnknown() {
+        if (known > 0) known--;
+        unknown++;
     }
 
     public int known() { return known; }

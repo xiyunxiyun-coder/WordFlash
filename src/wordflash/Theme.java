@@ -56,6 +56,38 @@ public final class Theme {
         // 英文单词用衬线体，暖色调里看着像本书
         WORDFAM = pick(have, "Georgia", "Cambria", "Constantia", "Times New Roman", "Segoe UI", "Dialog");
         IPAFAM = pick(have, "Segoe UI", "Arial", "Dialog");
+
+        // 设置.txt 里写了 wordfont 就用它，省得为换个字体重新编译
+        String want = setting("wordfont");
+        if (want != null && want.length() > 0) {
+            for (String n : have) {
+                if (n.equalsIgnoreCase(want)) {
+                    WORDFAM = n;
+                    break;
+                }
+            }
+        }
+    }
+
+    /** 读程序目录下的 设置.txt，支持「键=值」和「键：值」两种写法，忽略 # 注释 */
+    public static String setting(String key) {
+        File f = new File("设置.txt");
+        if (!f.isFile()) return null;
+        try {
+            for (String line : java.nio.file.Files.readAllLines(f.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                String s = line.trim();
+                if (s.isEmpty() || s.startsWith("#")) continue;
+                int cut = s.indexOf('=');
+                int cut2 = s.indexOf('：');
+                if (cut < 0 || (cut2 >= 0 && cut2 < cut)) cut = cut2;
+                if (cut < 0) continue;
+                if (s.substring(0, cut).trim().equalsIgnoreCase(key)) {
+                    return s.substring(cut + 1).trim();
+                }
+            }
+        } catch (Exception ignore) {
+        }
+        return null;
     }
 
     private static String pick(Set<String> have, String... names) {
